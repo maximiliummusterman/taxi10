@@ -28,7 +28,7 @@
             height: 3.25vw;
             vertical-align: middle;
             background-color: rgb(255, 255, 255);
-            border: 0.15vw solid black
+            border: 0.15vw solid black;
         }
         .table-cell-mobile{
             display: table-cell;
@@ -36,7 +36,7 @@
             height: 9vw;
             vertical-align: middle;
             background-color: rgb(255, 255, 255);
-            border: 0.35vw solid black
+            border: 0.35vw solid black;
         }
         .table-cell-computer img {
             width: 3vw;
@@ -73,12 +73,14 @@
             width: 20vw;
             height: 1.7vw;
             font-size: 1.5vw;
+            visibility: hidden;
         }
         .button-mobile {
             border: 0.6vw solid black;
             width: 40vw;
             height: 7vw;
             font-size: 5vw;
+            visibility: hidden;
         }
     </style>
     <link rel="preload" href="taxi.png" as="image">
@@ -215,20 +217,128 @@
     <input type="range" id="slider" min="1" max="500" value="250" style="width: 40vw;">
     <div class='parent grid-parent'>
         <div id = "train" class="child no-select">start</div>
-        <div id = "single" class="child no-select">start</div>
+        <div id = "single" class="child no-select">single</div>
     </div>
     <div class='parent grid-parent'>
-        <div id = "autotrain" class="child no-select">start</div>
-        <div id = "stop" class="child no-select">start</div>
+        <div id = "autotrain" class="child no-select">autotrain</div>
+        <div id = "stop" class="child no-select">stop autotrain</div>
     </div>
     <div class='parent grid-parent'>
-        <div id = "reset" class="child no-select">start</div>
+        <div id = "reset" class="child no-select">reset Q-Table</div>
         <div id = "gui" class="child no-select">toggle GUI (on)</div>
     </div>
 <script>
+    function isMobile() {
+        return /Mobi|Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    }
+    
+    let mode = isMobile() ? "mobile" : "computer"
+    for (let i = 0; i < 10; i++){
+        for (let j = 0; j < 10; j++){
+            document.getElementById("" + i + j).classList.add("table-cell-" + mode)
+        }
+    }
+    document.getElementById("train").classList.add("button-" + mode)
+    document.getElementById("autotrain").classList.add("button-" + mode)
+    document.getElementById("stop").classList.add("button-" + mode)
+    document.getElementById("single").classList.add("button-" + mode)
+    document.getElementById("reset").classList.add("button-" + mode)
+    document.getElementById("gui").classList.add("button-" + mode)
+    if (isMobile()){
+        document.getElementById("slider").style.width = `80vw`
+        document.getElementById("slider").style.height = `5vw`
+    }
+
     const slider = document.getElementById("slider");
     let Cd = slider.value
     slider.addEventListener("input", () => {Cd = 600 - slider.value})
+
+    document.getElementById("train").style.visibility = "visible"
+    document.getElementById("train").addEventListener("click", start)
+
+    async function buttoncolour(id){
+        document.getElementById(id).style.backgroundColor = "blue"
+        await sleep(40)
+        document.getElementById(id).style.backgroundColor = "white"
+        return
+    }
+
+    function removeAll(){
+        document.getElementById("train").removeEventListener("click", train)
+        document.getElementById("single").removeEventListener("click", single)
+        document.getElementById("autotrain").removeEventListener("click", autotrain)
+        document.getElementById("reset").removeEventListener("click", reset)
+    }
+
+    function addAll(){
+        document.getElementById("train").addEventListener("click", train)
+        document.getElementById("single").addEventListener("click", single)
+        document.getElementById("autotrain").addEventListener("click", autotrain)
+        document.getElementById("reset").addEventListener("click", reset)
+    }
+    
+    function start(){
+        buttoncolour("train")
+        document.getElementById("train").textContent = "train(20)"
+        document.getElementById("single").style.visibility = "visible"
+        document.getElementById("autotrain").style.visibility = "visible"
+        document.getElementById("stop").style.visibility = "visible"
+        document.getElementById("reset").style.visibility = "visible"
+        document.getElementById("gui").style.visibility = "visible"
+        document.getElementById("train").removeEventListener("click", start)
+        document.getElementById("stop").addEventListener("click", stop)
+        document.getElementById("gui").addEventListener("click", togglegui)
+        addAll()
+    }
+
+    async function train(){  
+        buttoncolour("train")
+        removeAll()
+        await x.train(20)
+        addAll()
+    }
+
+    async function single() { 
+        buttoncolour("single")
+        removeAll()
+        await x.train(1)
+        addAll()
+    }
+
+    async function autotrain() {
+        buttoncolour("autotrain")
+        removeAll()
+        autotrainx = true
+        while (autotrainx){
+            await x.train(1)
+        }
+        addAll()
+    }
+
+    function stop(){
+        buttoncolour("stop")
+        autotrainx = false
+    }
+
+    function reset(){
+        buttoncolour("reset")
+        document.getElementById("text").textContent = "total training: 0"
+        document.getElementById("moves").textContent = "current moves: 0"
+        document.getElementById("average").textContent = "Ao100 moves Index: 0"
+        x.reset()
+    }
+
+    function togglegui(){
+        buttoncolour("gui")
+        let x = e.getGui() ? false: true
+        e.setGui(x)
+        e.toggleGui(x)
+        document.getElementById("gui").textContent = "toggle GUI " + (x ? "(on)": "(off)")
+    }
+    
+    function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
 
     function stopper(condition){
         return new Promise((resolve) => {
@@ -514,139 +624,9 @@
         }
     }
 
-    function isMobile() {
-        return /Mobi|Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-    }
-
-    if(isMobile()){
-        for (let i = 0; i < 10; i++){
-            for (let j = 0; j < 10; j++){
-                document.getElementById("" + i + j).classList.add("table-cell-mobile")
-            }
-        }
-        document.getElementById("train").classList.add("button-mobile")
-        document.getElementById("autotrain").classList.add("button-mobile")
-        document.getElementById("stop").classList.add("button-mobile")
-        document.getElementById("single").classList.add("button-mobile")
-        document.getElementById("reset").classList.add("button-mobile")
-        document.getElementById("gui").classList.add("button-mobile")
-        document.getElementById("slider").style.width = `80vw`
-        document.getElementById("slider").style.height = `5vw`
-    }
-    else{
-        for (let i = 0; i < 10; i++){
-            for (let j = 0; j < 10; j++){
-                document.getElementById("" + i + j).classList.add("table-cell-computer")
-            }
-        }
-        document.getElementById("train").classList.add("button-computer")
-        document.getElementById("autotrain").classList.add("button-computer")
-        document.getElementById("stop").classList.add("button-computer")
-        document.getElementById("single").classList.add("button-computer")
-        document.getElementById("reset").classList.add("button-computer")
-        document.getElementById("gui").classList.add("button-computer")
-    }
-
     let e = new Umwelt()
     let x = new Agent(e)
     let autotrainx = false
-
-    function sleep(ms) {
-        return new Promise(resolve => setTimeout(resolve, ms));
-    }
-
-    function removeAll(){
-        document.getElementById("train").removeEventListener("click", train)
-        document.getElementById("single").removeEventListener("click", single)
-        document.getElementById("autotrain").removeEventListener("click", autotrain)
-        document.getElementById("reset").removeEventListener("click", reset)
-    }
-
-    function addAll(){
-        document.getElementById("train").addEventListener("click", train)
-        document.getElementById("single").addEventListener("click", single)
-        document.getElementById("autotrain").addEventListener("click", autotrain)
-        document.getElementById("reset").addEventListener("click", reset)
-    }
-
-    async function buttoncolour(id){
-        document.getElementById(id).style.backgroundColor = "black"
-        await sleep(60)
-        document.getElementById(id).style.backgroundColor = "white"
-        return
-    }
-
-    async function train(){  
-        buttoncolour("train")
-        removeAll()
-        await x.train(20)
-        addAll()
-    }
-
-    async function single() { 
-        buttoncolour("single")
-        removeAll()
-        await x.train(1)
-        addAll()
-    }
-
-    async function autotrain() {
-        buttoncolour("autotrain")
-        removeAll()
-        autotrainx = true
-        while (autotrainx){
-            await x.train(1)
-        }
-        addAll()
-    }
-
-    function stop(){
-        buttoncolour("stop")
-        autotrainx = false
-    }
-
-    function reset(){
-        buttoncolour("reset")
-        document.getElementById("text").textContent = "total training: 0"
-        document.getElementById("moves").textContent = "current moves: 0"
-        document.getElementById("average").textContent = "Ao100 moves Index: 0"
-        x.reset()
-    }
-
-    function togglegui(){
-        buttoncolour("gui")
-        let x = e.getGui() ? false: true
-        e.setGui(x)
-        e.toggleGui(x)
-        document.getElementById("gui").textContent = "toggle GUI " + (x ? "(on)": "(off)")
-    }
-
-    function start(){
-        buttoncolour("train")
-        buttoncolour("single")
-        buttoncolour("autotrain")
-        buttoncolour("stop")
-        buttoncolour("reset")
-        document.getElementById("train").textContent = "train(20)"
-        document.getElementById("autotrain").textContent = "autotrain"
-        document.getElementById("stop").textContent = "stop autotrain"
-        document.getElementById("single").textContent = "single"
-        document.getElementById("reset").textContent = "reset q-Table"
-        document.getElementById("train").removeEventListener("click", start)
-        document.getElementById("single").removeEventListener("click", start)
-        document.getElementById("autotrain").removeEventListener("click", start)
-        document.getElementById("reset").removeEventListener("click", start)
-        document.getElementById("stop").removeEventListener("click", start)
-        document.getElementById("stop").addEventListener("click", stop)
-        addAll()
-    }
-
-    document.getElementById("train").addEventListener("click", start)
-    document.getElementById("autotrain").addEventListener("click", start)
-    document.getElementById("stop").addEventListener("click", start)
-    document.getElementById("single").addEventListener("click", start)
-    document.getElementById("reset").addEventListener("click", start)
-    document.getElementById("gui").addEventListener("click", togglegui)
 </script>
 </body>
 </html>
